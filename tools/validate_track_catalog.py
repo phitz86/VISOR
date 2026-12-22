@@ -51,6 +51,9 @@ def resolve(tracks, slug: str, display: str, config: str = ""):
     slug = slug.strip().lower()
     haystack = f"{slug} {display.lower()}"
     config_haystack = f"{config} {slug}".lower()
+    for t in tracks:
+        if not t["configs"] and "=" + slug in t["match"]:
+            return t
     config_agnostic = None
     for t in tracks:
         if not matches_venue(t, slug, haystack):
@@ -104,6 +107,13 @@ def main() -> int:
             errors.append(f"{t['track']}: first section must start at 0.0")
         if any(p < 0 or p >= 1 for p in pcts):
             errors.append(f"{t['track']}: pct out of [0,1) range")
+        # The app lets a section without an end run on until the next one, so a corner's name
+        # would hang on all the way to the next corner. Ours all say where they stop.
+        for s, limit in zip(t["sections"], pcts[1:] + [1.0]):
+            if "end" not in s:
+                errors.append(f"{t['track']}: '{s['name']}' has no end")
+            elif not s["pct"] < s["end"] <= limit:
+                errors.append(f"{t['track']}: '{s['name']}' must end after its start and by {limit}")
         if not t["match"]:
             errors.append(f"{t['track']}: no match keys")
     if errors:

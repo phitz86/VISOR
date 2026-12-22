@@ -51,9 +51,10 @@ relative gaps, and surrounding traffic — without a cluttered screen.
   straight-line estimate.
 - **Track-location readout** — the name of the corner or section you're in
   ("Eau Rouge", "Kemmel Straight"), like a sign hanging over the track surface.
-  Driven by an editable catalog (`Data/TrackSections.json`) covering 66 layouts
+  Driven by an editable catalog (`Data/TrackSections.json`) covering 69 layouts
   out of the box — the Nordschleife, Le Mans, and most iRacing road courses —
-  tune boundaries or add tracks with a text editor. Setup replaces the file when
+  tune boundaries or add tracks with a text editor. The name clears about a second after
+  you leave the corner and stays blank until the next named section. Setup replaces the file when
   you upgrade, so keep a copy of any edits. Measured turn positions and
   many names imported from [lovely-track-data](https://github.com/Lovely-Sim-Racing/lovely-track-data)
   by [Lovely Sim Racing](https://lsr.gg) (CC BY-NC-SA 4.0).
@@ -125,7 +126,10 @@ The unit tests cover the platform-independent logic (shift-point learning, fuel,
 the track catalog, the update check). They target plain `net10.0`, so they also run on Linux,
 and they appear in Visual Studio's Test Explorer. CI runs them on every push and pull request,
 together with the track-catalog validator (`tools/validate_track_catalog.py`), a whitespace
-check (`dotnet format whitespace --folder --verify-no-changes`) and a vulnerable-package check.
+check (`dotnet format whitespace --folder --verify-no-changes`), a vulnerable-package check and
+a code-conventions check (`tools/check_conventions.py`). The build also fails on unused `using`
+lines, private members and parameters (rules in `.editorconfig`). The conventions themselves
+are in `CLAUDE.md`.
 
 ### Build the installer
 

@@ -3,7 +3,8 @@
     "iRacing layout identities: trackId is the telemetry TrackName slug,",
     "trackName the display name. Compiled from the manifest of",
     "https://github.com/Lovely-Sim-Racing/lovely-track-data (CC BY-NC-SA 4.0,",
-    "(c) Lovely Sim Racing, https://lsr.gg), retrieved 2026-07-20. Identity",
+    "(c) Lovely Sim Racing, https://lsr.gg), retrieved 2026-07-20, the 2026",
+    "rescans and Mexico City on 2026-12-22 ('lagunaseca 2026' is inferred from the naming). Identity",
     "facts only; no curated track data is reproduced here. TrackConfigName is",
     "not part of this dump — the validator treats it as empty (worst case).",
     "Entries marked verified:local were read from iRacing install folder names (tracks\\<venue>\\<config>) on 2026-07-20."
@@ -144,6 +145,10 @@
       "display": "Laguna Seca - Full Course"
     },
     {
+      "slug": "lagunaseca 2026",
+      "display": "Laguna Seca 2026"
+    },
+    {
       "slug": "lagunaseca school",
       "display": "Laguna Seca - School"
     },
@@ -186,6 +191,10 @@
     {
       "slug": "magnycours gp",
       "display": "Magny-Cours"
+    },
+    {
+      "slug": "mexicocity gp",
+      "display": "Autódromo Hermanos Rodríguez - Grand Prix"
     },
     {
       "slug": "midohio altoval",
@@ -359,6 +368,14 @@
     {
       "slug": "phillipisland",
       "display": "Phillip Island Circuit"
+    },
+    {
+      "slug": "roadamerica 2026 bend",
+      "display": "Road America 2026 Bend"
+    },
+    {
+      "slug": "roadamerica 2026 full",
+      "display": "Road America 2026 Full Course"
     },
     {
       "slug": "roadamerica bend",
