@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **YamlDotNet 18.1.2** (was 18.1.0), the library that reads iRacing's session info. Earlier
+  versions can be made to crash the application by a crafted document
+  ([GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)).
+
 ## [1.3.1] - 2026-10-17
 
 ### Changed

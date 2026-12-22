@@ -22,8 +22,9 @@
   <ItemGroup>
     <PackageReference Include="SVappsLAB.iRacingTelemetrySDK" Version="2.5.0" />
     <!-- Also comes with the SDK; referenced directly because SessionInfoYaml uses it to read
-         session info the SDK can't. Keep it at the SDK's version. -->
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+         session info the SDK can't. Never below the SDK's version; it may be above it, as now,
+         to take a security fix (versions before 18.1.2 have GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
