@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Version 1.4.0.0**; README and user guide updated to match.
+- **Version 1.4.0.0**; README and user guide updated to match. The guide now gives the
+  license as GPLv3; it still said "personal use only".
 - **Amber shift cue is timed** — amber now comes on about half a second before the flash, going
   by how fast RPM is climbing, instead of copying the RPM spread of the car's shift lights. In
   some cars and gearings it was on almost all the time. It always shows within 200 RPM of the
