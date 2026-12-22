@@ -112,7 +112,7 @@
       "sections": [
         { "pct": 0.000, "end": 0.105, "name": "Start/Finish Straight" },
         { "pct": 0.105, "end": 0.148, "name": "Castrol-S" },
-        { "pct": 0.148, "end": 0.285, "name": "Mercedes-Arena" },
+        { "pct": 0.148, "end": 0.250, "name": "Mercedes-Arena" },
         { "pct": 0.315, "end": 0.348, "name": "Valvoline-Kurve" },
         { "pct": 0.348, "end": 0.391, "name": "Ford-Kurve" },
         { "pct": 0.450, "end": 0.508, "name": "Dunlop-Kehre" },
