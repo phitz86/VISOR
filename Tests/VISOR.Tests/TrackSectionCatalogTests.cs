@@ -15,8 +15,8 @@ namespace VISOR.Tests
         // --- The shipped catalog (Data/TrackSections.json, copied beside the test binaries) ---
 
         [Theory]
-        [InlineData("roadatlanta full", "Road Atlanta", "Full Course", "Road Atlanta", 11)]
-        [InlineData("silverstone 2019 gp", "Silverstone Circuit", "Arena Grand Prix", "Silverstone", 20)]
+        [InlineData("roadatlanta full", "Road Atlanta", "Full Course", "Road Atlanta", 14)]
+        [InlineData("silverstone 2019 gp", "Silverstone Circuit", "Arena Grand Prix", "Silverstone", 19)]
         public void ShippedCatalog_ResolvesKnownLayouts(string slug, string display, string config,
             string expectedTrack, int expectedSections)
         {
@@ -50,7 +50,48 @@ namespace VISOR.Tests
                 Assert.NotEmpty(t.Match);
                 Assert.Equal(0f, t.Sections[0].Pct);
                 Assert.Equal(t.Sections.OrderBy(s => s.Pct).Select(s => s.Pct), t.Sections.Select(s => s.Pct));
+                Assert.All(t.Sections, s => Assert.NotNull(s.End));
             });
+        }
+
+        [Theory]
+        [InlineData("roadamerica full", "Road America", "Full Course", "Road America")]
+        [InlineData("roadamerica 2026 full", "Road America", "Full Course", "Road America 2026 Full Course")]
+        [InlineData("roadamerica 2026 bend", "Road America", "Bend", "Road America 2026 Bend")]
+        [InlineData("lagunaseca", "WeatherTech Raceway Laguna Seca", "Full Course", "Laguna Seca")]
+        [InlineData("lagunaseca 2026", "WeatherTech Raceway at Laguna Seca", "", "Laguna Seca 2026")]
+        [InlineData("lagunaseca 2026", "WeatherTech Raceway at Laguna Seca", "Full Course", "Laguna Seca 2026")]
+        public void ShippedCatalog_KeepsRescansApartFromTheOldScan(string slug, string display, string config,
+            string expectedTrack)
+        {
+            Assert.Equal(expectedTrack, TrackSectionCatalog.Resolve(slug, display, config)!.Track);
+        }
+
+        // Halfway round corners that a slipped boundary would give a neighbour's name, and on
+        // blank stretches between corners.
+        [Theory]
+        [InlineData("roadamerica 2026 full", 0.099f, "Turn 1")]
+        [InlineData("roadamerica 2026 full", 0.135f, null)]
+        [InlineData("roadamerica 2026 full", 0.172f, "Turn 3")]
+        [InlineData("roadamerica 2026 full", 0.352f, "Turn 5")]
+        [InlineData("roadamerica 2026 full", 0.402f, "Turn 6")]
+        [InlineData("roadamerica 2026 full", 0.440f, "Turn 7")]
+        [InlineData("roadamerica full", 0.172f, "Turn 3")]
+        [InlineData("roadatlanta full", 0.175f, "Turn 2")]
+        [InlineData("roadatlanta full", 0.204f, "Turn 3")]
+        [InlineData("roadatlanta full", 0.231f, "Turn 4")]
+        [InlineData("roadatlanta full", 0.420f, null)]
+        [InlineData("roadatlanta full", 0.925f, "Turn 11")]
+        [InlineData("lagunaseca 2026", 0.690f, "The Corkscrew")]
+        [InlineData("lagunaseca 2026", 0.360f, null)]
+        public void ShippedCatalog_NamesTheRightCorner(string slug, float pct, string? expected)
+        {
+            string display = slug.StartsWith("roadamerica") ? "Road America" : slug.StartsWith("roadatlanta") ? "Road Atlanta" : "";
+            var set = TrackSectionCatalog.Resolve(slug, display, "")!;
+
+            int i = set.IndexAt(pct);
+
+            Assert.Equal(expected, i >= 0 ? set.Sections[i].Name : null);
         }
 
         // --- Loading rules ---
@@ -84,6 +125,22 @@ namespace VISOR.Tests
             Assert.Equal(new[] { "venue" }, t.Match);
             Assert.Equal(new[] { "gp" }, t.Configs);
             Assert.Equal(new[] { "Start", "Back" }, t.Sections.Select(s => s.Name));
+        }
+
+        [Fact]
+        public void Parse_IgnoresAnEndThatIsNotAfterTheStartAndOnTheLap()
+        {
+            var t = Assert.Single(Parse("""
+                { "track": "Venue", "match": ["venue"], "sections": [
+                    { "pct": 0.0, "end": 0.1, "name": "Good" },
+                    { "pct": 0.2, "end": 0.2, "name": "Empty" },
+                    { "pct": 0.4, "end": 0.3, "name": "Backwards" },
+                    { "pct": 0.5, "end": 1.2, "name": "Off the lap" },
+                    { "pct": 0.6, "name": "None" }
+                  ] }
+                """));
+
+            Assert.Equal(new float?[] { 0.1f, null, null, null, null }, t.Sections.Select(s => s.End));
         }
 
         [Fact]
@@ -127,6 +184,18 @@ namespace VISOR.Tests
 
             Assert.NotNull(TrackSectionCatalog.Resolve(tracks, "lagunaseca", "WeatherTech Raceway Laguna Seca", ""));
             Assert.Null(TrackSectionCatalog.Resolve(tracks, "lagunaseca school", "WeatherTech Raceway Laguna Seca", ""));
+        }
+
+        [Fact]
+        public void Resolve_PrefersAnExactSlug_OverAVenueAndConfigMatch()
+        {
+            var tracks = Parse("""
+                { "track": "Venue", "match": ["venue"], "configs": ["full"], "sections": [ { "pct": 0.0, "name": "A" } ] },
+                { "track": "Venue 2026", "match": ["=venue 2026 full"], "sections": [ { "pct": 0.0, "name": "B" } ] }
+                """);
+
+            Assert.Equal("Venue 2026", TrackSectionCatalog.Resolve(tracks, "venue 2026 full", "Venue", "Full")!.Track);
+            Assert.Equal("Venue", TrackSectionCatalog.Resolve(tracks, "venue full", "Venue", "Full")!.Track);
         }
 
         [Fact]

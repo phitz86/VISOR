@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **New tracks in the track-location readout** — Laguna Seca 2026
+  ([#54](https://github.com/phitz86/visor/issues/54)), Road America 2026 (Full and Bend) and
+  Mexico City GP; the catalog now covers 69 layouts. Laguna Seca 2026 uses the corner positions
+  of the previous scan until the new one is measured.
+
+### Changed
+
+- **Corner names clear after the corner**
+  ([#59](https://github.com/phitz86/visor/issues/59)) — a name goes about a second after you
+  leave the corner, or at once if the next corner starts. Named straights show for the length of
+  the straight, and stretches without a name are blank: the "Run to …" fillers are gone. Sections
+  in `Data\TrackSections.json` have an optional `end` for this; entries without one behave as
+  before.
+- **Names appear 50 m before the corner on every track**, instead of 1% of the lap, which was
+  over 200 m on the Nordschleife.
+- **Corner positions rebuilt from measured data** on every layout lovely-track-data covers, at
+  its December 2026 version. `tools/import_track_sections.py` checks that each measured corner
+  shows its own name before it writes the catalog. On Nürburgring GP, Daytona Road, Long Beach,
+  Mid-Ohio and Fuji the corner ends are estimates.
+
+### Fixed
+
+- **Wrong corner names** — Road America showed "Turn 1" through Turn 3 and "Turn 3" from Turn 5
+  to Turn 7; Road Atlanta showed "Turn 1" through Turns 2 to 4. Daytona Road's infield and Bus
+  Stop, the Nordschleife part of the Nürburgring 24h layout, Le Mans' Dunlop section and
+  Okayama's back straight were also out of place.
+
 ### Security
 
 - **YamlDotNet 18.1.2** (was 18.1.0), the library that reads iRacing's session info. Earlier

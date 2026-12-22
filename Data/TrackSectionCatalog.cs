@@ -5,10 +5,14 @@ using VISOR.Diagnostics;
 
 namespace VISOR.TrackData
 {
-    /// <summary>One named stretch of a circuit, starting at a LapDistPct fraction.</summary>
+    /// <summary>
+    /// One named stretch of a circuit, between two LapDistPct fractions. Without an end (or with
+    /// an unusable one) it runs until the next section starts.
+    /// </summary>
     public sealed class TrackSection
     {
         [JsonPropertyName("pct")] public float Pct { get; set; }
+        [JsonPropertyName("end")] public float? End { get; set; }
         [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
     }
 
@@ -19,6 +23,25 @@ namespace VISOR.TrackData
         [JsonPropertyName("match")] public string[] Match { get; set; } = Array.Empty<string>();
         [JsonPropertyName("configs")] public string[] Configs { get; set; } = Array.Empty<string>();
         [JsonPropertyName("sections")] public List<TrackSection> Sections { get; set; } = new();
+
+        /// <summary><see cref="IndexAt"/>'s answer between sections.</summary>
+        internal const int NoSection = -1;
+
+        /// <summary>
+        /// The section at <paramref name="pct"/>: the last one starting at or before it, or
+        /// <see cref="NoSection"/> once past that section's end. Ahead of the first section it is
+        /// the lap's last one, carrying on across the start/finish line, unless that has an end.
+        /// </summary>
+        internal int IndexAt(float pct)
+        {
+            int i = Sections.Count - 1;
+            while (i >= 0 && pct < Sections[i].Pct)
+                i--;
+
+            if (i < 0)
+                return Sections[^1].End is null ? Sections.Count - 1 : NoSection;
+            return pct > Sections[i].End ? NoSection : i;
+        }
     }
 
     /// <summary>
@@ -29,7 +52,8 @@ namespace VISOR.TrackData
     /// rescans ("spa combined" vs "spa 2023 grandprix"), so entries match on substrings of
     /// TrackName + TrackDisplayName instead of exact slugs. Config substrings guard layouts
     /// whose lap geometry differs (Silverstone National must not inherit Grand Prix
-    /// percentages); an entry with no configs applies to every layout of the venue.
+    /// percentages); an entry with no configs applies to every layout of the venue. An entry
+    /// naming the exact slug beats both, so a rescan can have data of its own beside the old scan's.
     /// </summary>
     public static class TrackSectionCatalog
     {
@@ -56,6 +80,13 @@ namespace VISOR.TrackData
             // stays out of this haystack — it is venue-wide ("Sebring International Raceway"),
             // so including it would let every layout of a venue satisfy the guard.
             string configHaystack = ((trackConfig ?? "") + " " + (trackName ?? "")).ToLowerInvariant();
+
+            string exactKey = "=" + slug;
+            foreach (var track in tracks)
+            {
+                if (track.Configs.Length == 0 && track.Match.Contains(exactKey))
+                    return track;
+            }
 
             TrackSectionSet? configAgnostic = null;
             foreach (var track in tracks)
@@ -177,7 +208,8 @@ namespace VISOR.TrackData
         /// Normalizes one entry in place (lowercase keys, sections in lap order) and drops the
         /// parts Resolve can't use safely: a blank match key would match every track, a blank
         /// config key makes the whole-word search run off the end of the string, and a section
-        /// without a name or with a pct outside the lap has nothing to show. Returns false when
+        /// without a name or with a pct outside the lap has nothing to show. An end that isn't
+        /// between the section's start and the end of the lap is ignored. Returns false when
         /// no match key or no section is left.
         /// </summary>
         private static bool Normalize(TrackSectionSet track)
@@ -194,6 +226,11 @@ namespace VISOR.TrackData
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Name) && s.Pct >= 0f && s.Pct <= 1f)
                 .ToList();
             track.Sections.Sort((a, b) => a.Pct.CompareTo(b.Pct));
+            foreach (var section in track.Sections)
+            {
+                if (!(section.End > section.Pct && section.End <= 1f))
+                    section.End = null;
+            }
 
             return track.Match.Length > 0 && track.Sections.Count > 0;
         }
