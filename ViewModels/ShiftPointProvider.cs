@@ -138,24 +138,6 @@ namespace VISOR.ViewModels
             _calibration.Observe(car.GearNumForward, (int g, out bool fromLearning) => CueFor(g, baseline, out fromLearning));
         }
 
-        /// <summary>
-        /// Where amber starts: the same RPM gap below the shift point as the car's own lights
-        /// (shift-light "shift" minus "first"), so it moves with a learned shift point.
-        /// </summary>
-        public static int GetApproachRpm(int shiftRpm, SVappsLABSnapshot snapshot, PlayerCarInfo car)
-        {
-            if (shiftRpm <= 0) return 0;
-            float gap = 0f;
-            if (snapshot.PlayerCarSLShiftRPM > 0f && snapshot.PlayerCarSLFirstRPM > 0f)
-                gap = snapshot.PlayerCarSLShiftRPM - snapshot.PlayerCarSLFirstRPM;
-            else if (car.SLShiftRPM > 0f && car.SLFirstRPM > 0f)
-                gap = car.SLShiftRPM - car.SLFirstRPM;
-
-            // Missing or odd data: fall back to 5% below the shift point.
-            if (gap <= 0f || gap > 0.25f * shiftRpm) gap = 0.05f * shiftRpm;
-            return (int)(shiftRpm - gap);
-        }
-
         #endregion
 
         #region Learning
