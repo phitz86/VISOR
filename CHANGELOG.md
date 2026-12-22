@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
 ### Added
 
 - **New tracks in the track-location readout** — Laguna Seca 2026
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Version 1.4.0.0**; README and user guide updated to match.
 - **Amber shift cue is timed** — amber now comes on about half a second before the flash, going
   by how fast RPM is climbing, instead of copying the RPM spread of the car's shift lights. In
   some cars and gearings it was on almost all the time. It always shows within 200 RPM of the
@@ -484,8 +487,9 @@ display, and adds a substantial layer of app-stability and installer hardening.
 - Nullable-reference warnings (CS8602/CS8604) and an unused-variable warning; updated
   deprecated GitHub Actions.
 
-[Unreleased]: https://github.com/phitz86/VISOR/compare/v1.3.1.0...HEAD
-[1.3.1]: https://github.com/phitz86/VISOR/releases/tag/v1.3.1.0
+[Unreleased]: https://github.com/phitz86/VISOR/compare/v1.4.0.0...HEAD
+[1.4.0]: https://github.com/phitz86/VISOR/releases/tag/v1.4.0.0
+[1.3.1]: https://github.com/phitz86/VISOR/releases/tag/v1.3.1
 [1.3.0]: https://github.com/phitz86/VISOR/tree/74e0edc15eb6ac50a05742cbf2d9769d5b21f197
 [1.2.1]: https://github.com/phitz86/VISOR/tree/0889ef74028734d8469171115e05fdae71c2b251
 [1.2.0]: https://github.com/phitz86/VISOR/tree/2c35baf06908ad2d83d5fc98864e2152ec005448
