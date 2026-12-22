@@ -227,15 +227,12 @@ namespace VISOR.ViewModels
             bool active = car != null && _settingsManager.Settings.ShowShiftIndicator
                 && snapshot.IsOnTrack && !onPitRoad && !snapshot.PitLimiterOn && gear >= 1;
 
-            int shiftRpm = 0, approachRpm = 0;
+            int shiftRpm = 0;
             if (active)
-            {
                 shiftRpm = _shiftPoints.GetShiftRpm(gear, snapshot, car);
-                approachRpm = ShiftPointProvider.GetApproachRpm(shiftRpm, snapshot, car!);
-            }
 
             var newState = _shiftCue.Update(snapshot.SessionTime, gear, snapshot.RPM, active,
-                snapshot.RevLimiterActive, car?.RedLine ?? 0f, shiftRpm, approachRpm);
+                snapshot.RevLimiterActive, car?.RedLine ?? 0f, shiftRpm);
 
             if (newState != ShiftState)
             {

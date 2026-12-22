@@ -14,16 +14,31 @@ namespace VISOR.ViewModels
     /// <summary>
     /// Turns RPM into the gear symbol's state, frame by frame.
     ///
-    /// The cue leads the shift point by a reaction time: amber and the flash trigger when the RPM
+    /// The cue leads the shift point by a reaction time: the flash triggers when the RPM
     /// *projected* <see cref="ReactionLeadSeconds"/> ahead (from how fast RPM is climbing)
-    /// reaches their thresholds. In low gears, where RPM climbs fastest, that brings the cue
+    /// reaches the shift point. In low gears, where RPM climbs fastest, that brings the cue
     /// noticeably earlier; in top gear it barely moves. The limiter state uses actual RPM.
+    ///
+    /// Amber is timed rather than a fixed RPM band: it comes on about
+    /// <see cref="ApproachSeconds"/> before the flash at the current climb rate, so it warns for
+    /// the same length of time in every gear and car and isn't left on just because an upshift
+    /// landed close to the shift point.
     ///
     /// Plain numbers in, state out: no WPF or SDK dependency, so it's unit-tested directly.
     /// </summary>
     public sealed class ShiftCue
     {
         public const double ReactionLeadSeconds = 0.15;
+
+        public const double ApproachSeconds = 0.5;
+
+        // Amber is always on within this many RPM of the shift point, so it still shows when RPM
+        // climbs slowly...
+        public const int MinApproachRpm = 200;
+
+        // ...and never further below it than this fraction, so a spike in the climb rate
+        // (wheelspin, a kerb) can't turn most of the rev range amber.
+        public const double MaxApproachFraction = 0.15;
 
         // Once a state is reached it holds until RPM falls this far below its threshold (or the
         // gear changes), so RPM hovering at a threshold can't flicker it.
@@ -37,6 +52,7 @@ namespace VISOR.ViewModels
         private double _lastTime = double.NaN;
         private float _lastRpm;
         private double _rate;
+        private float _approachFromRpm;   // RPM where this gear left Normal
 
         public ShiftState State { get; private set; } = ShiftState.Normal;
 
@@ -50,9 +66,8 @@ namespace VISOR.ViewModels
         /// <param name="revLimiterActive">The car reports its rev limiter is active (EngineWarnings).</param>
         /// <param name="redLine">The car's redline, in RPM.</param>
         /// <param name="shiftRpm">Shift point for this gear; 0 when there's nothing to shift to (top gear).</param>
-        /// <param name="approachRpm">Where amber starts.</param>
         public ShiftState Update(double sessionTime, int gear, float rpm, bool active, bool revLimiterActive,
-            float redLine, int shiftRpm, int approachRpm)
+            float redLine, int shiftRpm)
         {
             // Frames reach the UI in order, but a frame no newer than the last one (a repeated
             // sample) is ignored rather than read as a zero-time step. A much older one means the
@@ -79,8 +94,10 @@ namespace VISOR.ViewModels
             _lastRpm = rpm;
 
             var next = active && gear >= 1
-                ? Compute(rpm, sameGear, revLimiterActive, redLine, shiftRpm, approachRpm)
+                ? Compute(rpm, sameGear, revLimiterActive, redLine, shiftRpm)
                 : ShiftState.Normal;
+            if (next != ShiftState.Normal && (!sameGear || State == ShiftState.Normal))
+                _approachFromRpm = rpm;
             State = next;
             return next;
         }
@@ -93,7 +110,7 @@ namespace VISOR.ViewModels
             State = ShiftState.Normal;
         }
 
-        private ShiftState Compute(float rpm, bool sameGear, bool revLimiterActive, float redLine, int shiftRpm, int approachRpm)
+        private ShiftState Compute(float rpm, bool sameGear, bool revLimiterActive, float redLine, int shiftRpm)
         {
             // A state already showing in this gear stays until RPM drops past the hysteresis band.
             float Hold(ShiftState state) => sameGear && State >= state ? HysteresisRpm : 0;
@@ -109,7 +126,14 @@ namespace VISOR.ViewModels
             if (projected >= shiftRpm - Hold(ShiftState.ShiftNow))
                 return ShiftState.ShiftNow;
 
-            if (approachRpm > 0 && projected >= approachRpm - Hold(ShiftState.Approach))
+            // Amber holds on the RPM it came on at, not on the threshold: the threshold moves with
+            // the climb rate, which drops on a bump or a brief lift.
+            if (sameGear && State != ShiftState.Normal && rpm >= _approachFromRpm - HysteresisRpm)
+                return ShiftState.Approach;
+
+            bool soon = rpm + Math.Max(_rate, 0) * (ReactionLeadSeconds + ApproachSeconds) >= shiftRpm
+                        && rpm >= shiftRpm * (1 - MaxApproachFraction);
+            if (soon || rpm >= shiftRpm - MinApproachRpm)
                 return ShiftState.Approach;
 
             return ShiftState.Normal;

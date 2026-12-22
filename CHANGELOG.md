@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Amber shift cue is timed** — amber now comes on about half a second before the flash, going
+  by how fast RPM is climbing, instead of copying the RPM spread of the car's shift lights. In
+  some cars and gearings it was on almost all the time. It always shows within 200 RPM of the
+  shift point, and never more than 15% below it.
+- **Quieter Debug Mode logs** — the telemetry SDK's own Debug lines are logged at most once a
+  second each, with a count of the repeats held back. While iRacing pauses its data (loading,
+  session changes), "timeout waiting for data ready event" used to be logged about 33 times a
+  second. SDK warnings and errors are unaffected.
 - **Corner names clear after the corner**
   ([#59](https://github.com/phitz86/visor/issues/59)) — a name goes about a second after you
   leave the corner, or at once if the next corner starts. Named straights show for the length of
