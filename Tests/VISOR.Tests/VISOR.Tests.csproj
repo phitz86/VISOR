@@ -34,6 +34,7 @@
     <Compile Include="..\..\ViewModels\ObservableObject.cs" Link="Linked\ObservableObject.cs" />
     <Compile Include="..\..\Telemetry\PositionHistoryBuffer.cs" Link="Linked\PositionHistoryBuffer.cs" />
     <Compile Include="..\..\Data\TrackSectionCatalog.cs" Link="Linked\TrackSectionCatalog.cs" />
+    <Compile Include="..\..\Data\TrackSectionReadout.cs" Link="Linked\TrackSectionReadout.cs" />
     <Compile Include="..\..\Update\UpdateChecker.cs" Link="Linked\UpdateChecker.cs" />
     <!-- Log writes nothing to disk until StartNewSession, which tests never call. -->
     <Compile Include="..\..\Diagnostics\Log.cs" Link="Linked\Log.cs" />

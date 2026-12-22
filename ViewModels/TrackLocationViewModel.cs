@@ -11,11 +11,8 @@ namespace VISOR.ViewModels
     /// the static Data/TrackSections.json catalog by the player's LapDistPct. There is no
     /// sign hanging over the real track surface — this is that sign.
     ///
-    /// Section boundaries in the catalog are hand-estimated, so the display never has to be
-    /// metre-accurate — but it must never flap between two names at a boundary. A candidate
-    /// section therefore only replaces the displayed one after it has held for a short dwell
-    /// time; noise that straddles a boundary keeps resetting the dwell clock and the shown
-    /// name stays put. At racing speed the dwell is imperceptible.
+    /// Between corners, on a stretch with no name of its own, the readout is blank.
+    /// <see cref="TrackSectionReadout"/> decides when a name appears and clears.
     ///
     /// On pit road the catalog's percentages describe the racing line the car is not on, so
     /// the readout says "Pit Lane" instead. Off-world (garage, towing: LapDistPct &lt; 0)
@@ -23,15 +20,12 @@ namespace VISOR.ViewModels
     /// </summary>
     public class TrackLocationViewModel : ObservableObject
     {
-        private const double ConfirmDwellSec = 0.25;
         private const string PitLaneLabel = "Pit Lane";
 
         private TrackSectionSet? _sectionSet;
         private string? _resolvedTrackKey;
 
-        private int _displayedIdx = -1;
-        private int _pendingIdx = -1;
-        private double _pendingSince;
+        private readonly TrackSectionReadout _readout = new();
 
         private string _sectionName = string.Empty;
         private bool _locationVisible;
@@ -79,8 +73,7 @@ namespace VISOR.ViewModels
             if (onPitRoad)
             {
                 // Force a fresh section fix on pit exit rather than resuming a stale one.
-                _displayedIdx = -1;
-                _pendingIdx = -1;
+                _readout.Reset();
                 Show(PitLaneLabel);
                 return;
             }
@@ -91,57 +84,28 @@ namespace VISOR.ViewModels
                 return;
             }
 
-            double now = snapshot.SessionTime;
-            if (now < _pendingSince)
-                _pendingIdx = -1;
-
-            int idx = SectionIndexAt(pct);
-            if (idx == _displayedIdx)
+            string? name = _readout.Update(_sectionSet, pct, snapshot.SessionTime);
+            if (name == null)
             {
-                _pendingIdx = -1;
-            }
-            else if (_displayedIdx < 0 || (idx == _pendingIdx && now - _pendingSince >= ConfirmDwellSec))
-            {
-                _displayedIdx = idx;
-                _pendingIdx = -1;
-                Log.Debug($"[TrackLocation] {_sectionSet.Sections[idx].Name} (pct {pct:F4})");
-            }
-            else if (idx != _pendingIdx)
-            {
-                _pendingIdx = idx;
-                _pendingSince = now;
+                LocationVisible = false; // between sections; not Hide(), which would forget the fix
+                return;
             }
 
-            if (_displayedIdx >= 0)
-                Show(_sectionSet.Sections[_displayedIdx].Name);
+            Show(name);
         }
 
         /// <summary>
         /// The label for the current position without the dwell filter: "Pit Lane" on pit
-        /// road, the catalog section name on track, or null when the track is uncatalogued.
+        /// road, the catalog section name on track, or null between sections and on an
+        /// uncatalogued track.
         /// Used only by the Debug-Mode readout.
         /// </summary>
         private string? ResolveSectionName(float pct, bool onPitRoad)
         {
             if (onPitRoad) return _sectionSet != null ? PitLaneLabel : null;
             if (_sectionSet == null) return null;
-            return _sectionSet.Sections[SectionIndexAt(pct)].Name;
-        }
-
-        /// <summary>
-        /// The section whose range contains <paramref name="pct"/>: the last section starting
-        /// at or before it. A pct ahead of the first boundary belongs to the lap's final
-        /// section wrapping across the start/finish line.
-        /// </summary>
-        private int SectionIndexAt(float pct)
-        {
-            var sections = _sectionSet!.Sections;
-            for (int i = sections.Count - 1; i >= 0; i--)
-            {
-                if (pct >= sections[i].Pct)
-                    return i;
-            }
-            return sections.Count - 1;
+            int idx = _sectionSet.IndexAt(pct);
+            return idx >= 0 ? _sectionSet.Sections[idx].Name : null;
         }
 
         private void ResolveTrackIfChanged(SessionView dataProvider)
@@ -155,8 +119,7 @@ namespace VISOR.ViewModels
                 return;
 
             _resolvedTrackKey = key;
-            _displayedIdx = -1;
-            _pendingIdx = -1;
+            _readout.Reset();
             _sectionSet = TrackSectionCatalog.Resolve(
                 trackName, track.DisplayName, trackConfig);
 
@@ -174,8 +137,7 @@ namespace VISOR.ViewModels
         private void Hide()
         {
             LocationVisible = false;
-            _displayedIdx = -1;
-            _pendingIdx = -1;
+            _readout.Reset();
         }
 
         public void Reset()

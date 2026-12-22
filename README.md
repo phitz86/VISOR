@@ -51,9 +51,10 @@ relative gaps, and surrounding traffic — without a cluttered screen.
   straight-line estimate.
 - **Track-location readout** — the name of the corner or section you're in
   ("Eau Rouge", "Kemmel Straight"), like a sign hanging over the track surface.
-  Driven by an editable catalog (`Data/TrackSections.json`) covering 66 layouts
+  Driven by an editable catalog (`Data/TrackSections.json`) covering 69 layouts
   out of the box — the Nordschleife, Le Mans, and most iRacing road courses —
-  tune boundaries or add tracks with a text editor. Setup replaces the file when
+  tune boundaries or add tracks with a text editor. The name clears about a second after
+  you leave the corner and stays blank until the next named section. Setup replaces the file when
   you upgrade, so keep a copy of any edits. Measured turn positions and
   many names imported from [lovely-track-data](https://github.com/Lovely-Sim-Racing/lovely-track-data)
   by [Lovely Sim Racing](https://lsr.gg) (CC BY-NC-SA 4.0).
