@@ -19,6 +19,7 @@ namespace VISOR.Diagnostics
         {
         }
 
+        /// <param name="interval">Shortest time between two lines with the same key.</param>
         /// <param name="now">Elapsed-time clock; tests pass their own.</param>
         public LogRateLimiter(TimeSpan interval, Func<TimeSpan> now)
         {
